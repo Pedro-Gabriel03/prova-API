@@ -1,5 +1,6 @@
 const express = require('express');
 const { notFound, errorHandler } = require('./errors');
+const authRouter = require('./routes/auth');
 const roomsRouter = require('./routes/rooms');
 
 const app = express();
@@ -10,8 +11,7 @@ app.get('/api/health', (req, res) => {
 });
 
 app.use('/api/rooms', roomsRouter);
-
-// TODO: rotas de auth e reservations
+app.use('/api/auth', authRouter);
 
 app.use(notFound);
 app.use(errorHandler);

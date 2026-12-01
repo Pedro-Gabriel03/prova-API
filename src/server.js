@@ -1,4 +1,8 @@
 require('dotenv').config();
+const { jwtSecret } = require('./config/jwt');
+
+jwtSecret();
+
 const app = require('./app');
 
 const port = process.env.PORT || 3000;
