@@ -6,6 +6,12 @@ class AppError extends Error {
   }
 }
 
+function mapRoomError(error) {
+  if (error.code === 'P2002') throw new AppError(409, 'Já existe uma sala com esse nome.');
+  if (error.code === 'P2025') throw new AppError(404, 'Sala não encontrada.');
+  throw error;
+}
+
 function notFound(req, res, next) {
   next(new AppError(404, 'Rota não encontrada.'));
 }
@@ -26,4 +32,4 @@ function errorHandler(err, req, res, next) {
   res.status(500).json({ status: 500, message: 'Erro interno do servidor.' });
 }
 
-module.exports = { AppError, notFound, errorHandler };
+module.exports = { AppError, mapRoomError, notFound, errorHandler };
