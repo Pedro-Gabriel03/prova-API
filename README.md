@@ -44,6 +44,16 @@ Exemplo de cadastro:
 
 O token é JWT. Use-o no cabeçalho `Authorization: Bearer <token>`. Senhas são armazenadas com Argon2id. Cadastro público sempre cria perfil `user`; operações de criação, atualização e exclusão de salas exigem perfil `admin`.
 
+### Administrador local para testes
+
+Crie um administrador de desenvolvimento depois de configurar o `.env`, iniciar o PostgreSQL e aplicar as migrations:
+
+```sh
+npm run db:seed:admin
+```
+
+Por padrão, o login é `admin@local.test` e a senha é `admin123`. Você pode alterar esses valores por `ADMIN_EMAIL`, `ADMIN_PASSWORD` e `ADMIN_NAME` no `.env`. O comando cria ou promove o usuário desse e-mail para `admin` e redefine sua senha a cada execução. Use apenas no ambiente local; o comando recusa execução quando `NODE_ENV=production`.
+
 Teste: http://localhost:3000/api/health
 
 ## Testes
