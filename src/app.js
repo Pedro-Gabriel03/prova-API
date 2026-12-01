@@ -4,7 +4,7 @@ const authRouter = require('./routes/auth');
 const roomsRouter = require('./routes/rooms');
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: '10kb' }));
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });
