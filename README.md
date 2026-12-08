@@ -1,70 +1,48 @@
 # API de Reserva de Salas
 
-Projeto de Desenvolvimento de API Backend. Node.js, Express, Prisma 7 e PostgreSQL.
+API REST para reservar salas e laboratórios sem sobrepor horários. Usuários autenticados podem criar e consultar as próprias reservas; o dono ou um administrador pode cancelar.
 
-## Banco de dados e execução local
+**Node.js · Express · PostgreSQL · Prisma · Zod · JWT**
 
-Copie `.env.example` para `.env` e defina uma senha local em `POSTGRES_PASSWORD`. Use a mesma senha nas URLs `DATABASE_URL` e `DATABASE_URL_TEST`. Se alterar `DB_PORT`, atualize também a porta nas duas URLs.
+[Instalação](#instalação) · [Rotas](#rotas) · [Demonstração](#demonstração-no-postman-ou-insomnia) · [Testes](#testes)
 
-No PowerShell:
+## Instalação
+
+**Pré-requisitos:** Git, Docker com Compose e Node.js 22.12+ da linha 22 ou Node.js 24+. Os comandos abaixo assumem PowerShell e devem ser executados na raiz do repositório.
+
+1. Crie o arquivo local com `Copy-Item .env.example .env` se ele ainda não existir.
+2. Edite o `.env`: use o mesmo usuário, senha e porta nas duas URLs do banco e no Compose. Se a senha tiver caracteres especiais, codifique-os nas URLs. Configure um `JWT_SECRET` aleatório com pelo menos 32 caracteres. Não versionar o `.env`.
+3. Instale e inicie:
 
 ```powershell
-Copy-Item .env.example .env
-docker compose up -d db
-docker compose ps
-npm install
+npm ci
+docker compose up -d --wait db
 npm run db:generate
 npm run db:migrate:deploy
 npm run dev
 ```
 
-Confirme que o serviço `db` aparece como `healthy` antes de aplicar migrations ou executar a API. `docker compose down` para o container e preserva os dados no volume `postgres_data`. `docker compose down -v` também remove o volume e apaga os dados do banco.
+Confirme `GET http://localhost:3000/api/health` → `200`. A porta muda se você alterar `PORT` no `.env`.
 
-No Prisma 7, `prisma.config.ts` lê `DATABASE_URL` para os comandos da CLI. A aplicação cria um Prisma Client singleton com `@prisma/adapter-pg` e a mesma URL.
+Para criar o administrador **só no ambiente local**, execute `npm run db:seed:admin` em outro terminal. O comando usa `ADMIN_EMAIL`, `ADMIN_NAME` e `ADMIN_PASSWORD` do `.env` e redefine a senha da conta de demonstração a cada execução. Use `docker compose stop db` para parar o banco sem apagar os dados.
 
-Para criar uma nova migration depois de alterar `prisma/schema.prisma`, use `npm run db:migrate:dev -- --name nome_da_migration`. Para aplicar migrations já versionadas, use `npm run db:migrate:deploy`.
+## Rotas
 
-Defina `JWT_SECRET` no `.env` com um segredo aleatório de pelo menos 32 caracteres. `JWT_EXPIRES_IN` define a validade do token (padrão: `1h`).
+O prefixo é `/api`. Para rotas protegidas, envie `Authorization: Bearer <token>`.
 
-## Autenticação
+| Método e rota | Acesso | Resultado |
+| --- | --- | --- |
+| `GET /health` | Público | Verifica que a API está no ar |
+| `POST /auth/register` | Público | Cadastra uma conta comum |
+| `POST /auth/login` | Público | Retorna o JWT e os dados públicos da conta |
+| `GET /auth/me` | Autenticado | Consulta a conta atual |
+| `GET /rooms`, `GET /rooms/:id` | Público | Consulta salas |
+| `POST /rooms`, `PUT /rooms/:id`, `DELETE /rooms/:id` | Admin | Gerencia salas |
+| `POST /reservations` | Autenticado | Cria uma reserva |
+| `GET /reservations` | Autenticado | Lista as próprias reservas |
+| `DELETE /reservations/:id` | Dono ou admin | Cancela a reserva e libera o horário |
 
-- `POST /api/auth/register` — recebe `name`, `email` e `password`; cria conta comum.
-- `POST /api/auth/login` — recebe `email` e `password`; retorna `{ "token", "user" }`.
-- `GET /api/auth/me` — retorna identidade pública; exige `Authorization: Bearer <token>`.
-
-Exemplo de cadastro:
-
-```json
-{
-  "name": "Ana Silva",
-  "email": "ana@example.com",
-  "password": "Senha-forte-123"
-}
-```
-
-O token é JWT. Use-o no cabeçalho `Authorization: Bearer <token>`. Senhas são armazenadas com Argon2id. Cadastro público sempre cria perfil `user`; operações de criação, atualização e exclusão de salas exigem perfil `admin`.
-
-### Administrador local para testes
-
-Crie um administrador de desenvolvimento depois de configurar o `.env`, iniciar o PostgreSQL e aplicar as migrations:
-
-```sh
-npm run db:seed:admin
-```
-
-Por padrão, o login é `admin@local.test` e a senha é `admin123`. Você pode alterar esses valores por `ADMIN_EMAIL`, `ADMIN_PASSWORD` e `ADMIN_NAME` no `.env`. O comando cria ou promove o usuário desse e-mail para `admin` e redefine sua senha a cada execução. Use apenas no ambiente local; o comando recusa execução quando `NODE_ENV=production`.
-
-Teste: http://localhost:3000/api/health
-
-## Reservas
-
-As rotas de reservas exigem `Authorization: Bearer <token>`.
-
-- `POST /api/reservations`: reserva uma sala para o usuário do token e retorna `201`.
-- `GET /api/reservations`: lista somente as reservas do usuário autenticado, ordenadas pelo início.
-- `DELETE /api/reservations/:id`: o dono ou um administrador pode cancelar. Retorna `204` e libera o horário.
-
-Exemplo de cadastro (ajuste o ID da sala e escolha datas futuras):
+Exemplo de `POST /api/reservations` (use o ID da sala criada e horários futuros):
 
 ```json
 {
@@ -75,41 +53,29 @@ Exemplo de cadastro (ajuste o ID da sala e escolha datas futuras):
 }
 ```
 
-Informe o fuso horário no início e no fim. O fim deve ser posterior ao início e o início não pode estar no passado. A resposta usa UTC. Reservas sobrepostas na mesma sala retornam `409`; períodos consecutivos são permitidos. Uma reserva cancelada deixa de aparecer na lista.
+As datas precisam de fuso explícito; a resposta usa UTC. Horários consecutivos são permitidos. Horários que se cruzam para a mesma sala retornam `409`, inclusive quando as requisições chegam juntas. Entradas inválidas retornam `400`; falta de autenticação, `401`; falta de permissão, `403`.
+
+## Demonstração no Postman ou Insomnia
+
+Importe a [coleção da API](./api-reservas.postman_collection.json). Use `baseUrl` apontando para a API local e os dados do administrador que você criou com o seed.
+
+1. Cadastre e faça login com um usuário comum. Faça também o login de administrador.
+2. Como admin, crie uma sala com nome novo. Como usuário comum, reserve essa sala num horário futuro. O cadastro retorna `201`.
+3. Envie de novo o mesmo cadastro, sem mudar sala, data ou horário. A API responde `409`, sem criar uma segunda reserva.
+4. Liste as reservas do usuário, cancele a reserva que você criou e liste de novo. O cancelamento retorna `204` e libera o horário.
+
+No Postman, a coleção salva tokens e IDs. Se os dois campos de horário estiverem vazios, o primeiro cadastro gera um intervalo futuro. Para repetir a demo em outro horário, limpe os dois campos antes de cadastrar. No Insomnia, se os scripts da coleção não forem executados após a importação, copie o JWT de cada login para `token` ou `adminToken`, e os IDs para `roomId` e `reservationId`. Escolha um nome de sala que ainda não existe, um e-mail de teste novo e preencha `reservationStart` e `reservationEnd` com horários futuros.
 
 ## Testes
 
-Os testes usam o banco PostgreSQL `api_reservas_test`, separado do banco de desenvolvimento. O Compose cria essa base na primeira inicialização do volume. Com o serviço `db` saudável e `DATABASE_URL_TEST` apontando para ela, execute:
+Com o PostgreSQL no ar e `DATABASE_URL_TEST` apontando para `api_reservas_test`:
 
-```sh
+```powershell
 npm test
 ```
 
-O setup do Jest aplica migrations usando exclusivamente `DATABASE_URL_TEST`; os testes não usam `DATABASE_URL`.
+A suíte Jest/Supertest aplica migrations no banco de testes separado. O Compose cria essa base na primeira inicialização do volume. Se a máquina estiver lenta e o teste do seed atingir o limite do Jest, tente `npm test -- --testTimeout=20000`.
 
-## Pastas
+## Organização
 
-- `src/routes/` associa caminhos, middlewares e controllers
-- `src/controllers/` traduz requisições HTTP em chamadas da aplicação e respostas
-- `src/services/` regras de negócio sem dependência do transporte HTTP
-- `src/models/` consultas Prisma
-- `src/validators/` schemas Zod de entrada e adaptadores de erros para `AppError`
-- `src/views/` representação JSON pública quando os dados precisam ser transformados
-- `src/middleware/` autenticação, autorização e erros HTTP
-- `prisma/` schema e migrations; `src/prisma.js` cria o Client singleton
-- `src/app.js` configura Express; `src/server.js` inicia o servidor
-- `tests/` testes com Jest e Supertest
-
-Ao adicionar rota, mantenha o arquivo em `src/routes/` declarativo. Declare validações de entrada como schemas em `src/validators/`; mantenha controllers sem regras manuais duplicadas. A camada de validação converte issues Zod em `AppError` e preserva o corpo `{ "status": 400, "message": "...", "errors": [{ "field": "...", "message": "..." }] }`. Coloque acesso ao banco em `models/`, regras reutilizáveis em `services/` e status/respostas HTTP em `controllers/`. Crie uma view somente quando precisar filtrar ou transformar os campos de saída.
-
-## Formato de erro
-
-```
-{ "status": 409, "message": "A sala já está reservada nesse horário." }
-```
-
-Para lançar um erro: `throw new AppError(409, 'mensagem')`.
-
-## Git
-
-Uma branch por funcionalidade e pull request revisado por outro integrante antes de ir para a main.
+As rotas Express chamam controllers; os serviços concentram as regras de negócio, os validadores tratam a entrada e os models acessam o PostgreSQL via Prisma. Senhas são armazenadas com hash Argon2id. O histórico do Git usa branches por funcionalidade e pull request revisado antes de integrar à `main`.
