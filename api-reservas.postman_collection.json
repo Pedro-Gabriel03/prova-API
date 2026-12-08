@@ -162,9 +162,67 @@
           }
         }
       ]
+    },
+    {
+      "name": "Reservas",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{token}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Cadastrar reserva",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": {{roomId}},\n  \"start\": \"{{reservationStart}}\",\n  \"end\": \"{{reservationEnd}}\",\n  \"reason\": \"Reunião de equipe\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/reservations",
+            "description": "Use o ID de uma sala existente e ajuste para datas futuras com fuso explícito."
+          }
+        },
+        {
+          "name": "Listar minhas reservas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reservations"
+          }
+        },
+        {
+          "name": "Cancelar reserva",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/reservations/{{reservationId}}",
+            "description": "Use o ID retornado no cadastro. Para cancelar como admin, configure adminToken nesta requisição."
+          }
+        }
+      ]
     }
   ],
   "variable": [
+    {"key":"reservationId","value":"1"},
+    {"key":"reservationStart","value":"2030-04-10T14:00:00-03:00"},
+    {"key":"reservationEnd","value":"2030-04-10T15:00:00-03:00"},
     { "key": "baseUrl", "value": "http://localhost:3000", "type": "string" },
     { "key": "email", "value": "ana@example.com", "type": "string" },
     { "key": "password", "value": "Senha-forte-123", "type": "string" },
