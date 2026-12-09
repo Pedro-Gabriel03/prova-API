@@ -56,6 +56,27 @@ Por padrão, o login é `admin@local.test` e a senha é `admin123`. Você pode a
 
 Teste: http://localhost:3000/api/health
 
+## Reservas
+
+As rotas de reservas exigem `Authorization: Bearer <token>`.
+
+- `POST /api/reservations`: reserva uma sala para o usuário do token e retorna `201`.
+- `GET /api/reservations`: lista somente as reservas do usuário autenticado, ordenadas pelo início.
+- `DELETE /api/reservations/:id`: o dono ou um administrador pode cancelar. Retorna `204` e libera o horário.
+
+Exemplo de cadastro (ajuste o ID da sala e escolha datas futuras):
+
+```json
+{
+  "roomId": 1,
+  "start": "2030-04-10T14:00:00-03:00",
+  "end": "2030-04-10T15:00:00-03:00",
+  "reason": "Reunião de equipe"
+}
+```
+
+Informe o fuso horário no início e no fim. O fim deve ser posterior ao início e o início não pode estar no passado. A resposta usa UTC. Reservas sobrepostas na mesma sala retornam `409`; períodos consecutivos são permitidos. Uma reserva cancelada deixa de aparecer na lista.
+
 ## Testes
 
 Os testes usam o banco PostgreSQL `api_reservas_test`, separado do banco de desenvolvimento. O Compose cria essa base na primeira inicialização do volume. Com o serviço `db` saudável e `DATABASE_URL_TEST` apontando para ela, execute:
