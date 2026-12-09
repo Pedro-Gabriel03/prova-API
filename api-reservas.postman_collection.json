@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "API de Reserva de Salas",
-    "description": "Coleção para importar no Insomnia ou Postman. Rode npm run db:seed:admin para criar o administrador local padrão. Faça login de administrador e copie o JWT para adminToken para POST, PUT e DELETE de salas.",
+    "description": "Exemplos locais de autenticação, salas e reservas. Configure adminEmail e adminPassword conforme o .env. No Postman, a coleção preenche tokens e IDs após respostas bem-sucedidas. Consulte o README para o roteiro.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -31,7 +31,11 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Ana Silva\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": "{{baseUrl}}/api/auth/register",
             "description": "Cria usuário comum. Troque a variável email se ela já estiver cadastrada. A API ignora tentativa de definir role no cadastro público."
@@ -47,11 +51,27 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": "{{baseUrl}}/api/auth/login",
-            "description": "Retorna token e usuário. Copie o token da resposta para a variável token para chamar /api/auth/me."
-          }
+            "description": "No Postman, salva o JWT em token. No Insomnia, copie-o manualmente se necessário."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) pm.collectionVariables.set('token', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Consultar usuário autenticado",
@@ -59,7 +79,11 @@
             "auth": {
               "type": "bearer",
               "bearer": [
-                { "key": "token", "value": "{{token}}", "type": "string" }
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
               ]
             },
             "method": "GET",
@@ -77,11 +101,27 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": "{{baseUrl}}/api/auth/login",
             "description": "Use admin@local.test / admin123 após rodar npm run db:seed:admin. Copie o token retornado para a variável adminToken."
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) pm.collectionVariables.set('adminToken', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -111,7 +151,11 @@
             "auth": {
               "type": "bearer",
               "bearer": [
-                { "key": "token", "value": "{{adminToken}}", "type": "string" }
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
               ]
             },
             "method": "POST",
@@ -120,11 +164,27 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Laboratório de Teste\",\n  \"capacity\": 20,\n  \"location\": \"Bloco A\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "raw": "{\n  \"name\": \"{{roomName}}\",\n  \"capacity\": 20,\n  \"location\": \"Bloco A\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": "{{baseUrl}}/api/rooms"
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('roomId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Atualizar sala (admin)",
@@ -132,7 +192,11 @@
             "auth": {
               "type": "bearer",
               "bearer": [
-                { "key": "token", "value": "{{adminToken}}", "type": "string" }
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
               ]
             },
             "method": "PUT",
@@ -142,7 +206,11 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Laboratório Atualizado\",\n  \"capacity\": 24,\n  \"location\": \"Bloco B\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": "{{baseUrl}}/api/rooms/{{roomId}}"
           }
@@ -153,7 +221,11 @@
             "auth": {
               "type": "bearer",
               "bearer": [
-                { "key": "token", "value": "{{adminToken}}", "type": "string" }
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
               ]
             },
             "method": "DELETE",
@@ -181,10 +253,7 @@
           "request": {
             "method": "POST",
             "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
+              { "key": "Content-Type", "value": "application/json" }
             ],
             "body": {
               "mode": "raw",
@@ -197,7 +266,63 @@
             },
             "url": "{{baseUrl}}/api/reservations",
             "description": "Use o ID de uma sala existente e ajuste para datas futuras com fuso explícito."
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('reservationId', pm.response.json().id);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('reservationStart') && !pm.variables.get('reservationEnd')) {",
+                  "  const start = Date.now() + 60 * 60 * 1000;",
+                  "  pm.collectionVariables.set('reservationStart', new Date(start).toISOString());",
+                  "  pm.collectionVariables.set('reservationEnd', new Date(start + 60 * 60 * 1000).toISOString());",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Demonstrar conflito da reserva",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": {{roomId}},\n  \"start\": \"{{reservationStart}}\",\n  \"end\": \"{{reservationEnd}}\",\n  \"reason\": \"Reunião de equipe\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/reservations",
+            "description": "Execute depois de cadastrar uma reserva, sem alterar sala ou horários. Esperado: 409."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Conflito de horário (409)', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Listar minhas reservas",
@@ -220,16 +345,49 @@
     }
   ],
   "variable": [
-    {"key":"reservationId","value":"1"},
-    {"key":"reservationStart","value":"2030-04-10T14:00:00-03:00"},
-    {"key":"reservationEnd","value":"2030-04-10T15:00:00-03:00"},
-    { "key": "baseUrl", "value": "http://localhost:3000", "type": "string" },
-    { "key": "email", "value": "ana@example.com", "type": "string" },
-    { "key": "password", "value": "Senha-forte-123", "type": "string" },
-    { "key": "token", "value": "", "type": "string" },
-    { "key": "adminEmail", "value": "admin@local.test", "type": "string" },
-    { "key": "adminPassword", "value": "admin123", "type": "string" },
-    { "key": "adminToken", "value": "", "type": "string" },
-    { "key": "roomId", "value": "1", "type": "string" }
+    { "key": "reservationId", "value": "1" },
+    { "key": "reservationStart", "value": "" },
+    { "key": "reservationEnd", "value": "" },
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "email",
+      "value": "ana@example.com",
+      "type": "string"
+    },
+    {
+      "key": "password",
+      "value": "Senha-forte-123",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "roomId",
+      "value": "1",
+      "type": "string"
+    },
+    { "key": "roomName", "value": "Sala de demonstração" }
   ]
 }
